@@ -28,8 +28,8 @@ export class MigrateEntryModal extends FuzzySuggestModal<MigrationTarget> {
 
   renderSuggestion(match: { item: MigrationTarget }, el: HTMLElement): void {
     const { item } = match;
-    el.createEl("div", { text: item.label, cls: "folio-modal-item-title" });
-    el.createEl("div", { text: item.description, cls: "folio-modal-item-desc" });
+    el.createDiv({ text: item.label, cls: "folio-modal-item-title" });
+    el.createDiv({ text: item.description, cls: "folio-modal-item-desc" });
   }
 
   onChooseItem(item: MigrationTarget): void {

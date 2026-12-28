@@ -23,14 +23,17 @@ An Obsidian plugin built specifically for the **Folio** Bullet Journal Markdown 
 ## Build
 
 ```bash
-cd obsidian-plugin
-npm install
+npm ci
 npm run build
+npm run lint
+npm test
 ```
 
 This generates `main.js` alongside `manifest.json` and `styles.css`.
 
 ## Install in Your Obsidian Vault
+
+Requires **Obsidian 1.13.0 or later** on desktop or mobile.
 
 Copy (or symlink) `main.js`, `manifest.json`, and `styles.css` into your vault's `.obsidian/plugins/folio-bujo/` directory:
 
@@ -44,3 +47,7 @@ Then in Obsidian:
 1. Go to **Settings → Community plugins** and enable community plugins if needed.
 2. Click **Reload** and toggle **Folio Bullet Journal** on.
 3. Click the notebook icon in the left ribbon (or run **Folio Bullet Journal: Open Bullet Journal view** from the Command Palette).
+
+## Release provenance
+
+Future tagged releases automatically attest the exact compiled plugin files before uploading them. Verify a downloaded asset with `gh attestation verify main.js --repo HamidRezaAshkiyan/folio-obsidian` (repeat for `styles.css` and `manifest.json`). Use the tag matching the version in the manifest, without a `v` prefix.

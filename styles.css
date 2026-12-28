@@ -30,8 +30,8 @@
 }
 
 /* ---------- Layout ---------- */
-.folio-view-root {
-  padding: 0 !important;
+.workspace-leaf-content[data-type="folio-bujo-view"] .folio-view-root {
+  padding: 0;
   height: 100%;
   overflow: hidden;
 }
@@ -253,11 +253,11 @@
   background: var(--background-primary);
 }
 
-.folio-rapid-input {
+.folio-view-root .folio-rapid-bar input.folio-rapid-input {
   flex: 1;
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  border: none;
+  background: transparent;
+  box-shadow: none;
   font-size: 0.95rem;
   padding: 4px 6px;
 }

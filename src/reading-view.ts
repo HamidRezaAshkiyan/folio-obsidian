@@ -1,3 +1,4 @@
+import { asyncAction, runAction } from "./async-actions";
 import { MarkdownPostProcessorContext, TFile } from "obsidian";
 import {
   Entry,
@@ -82,10 +83,10 @@ export function registerFolioReadingView(plugin: FolioPlugin): void {
         attr: { title: SIGNIFIER_LABEL[entry.signifier] },
       });
       if (isActionFamily(entry.signifier)) {
-        sigBtn.addEventListener("click", async () => {
+        sigBtn.addEventListener("click", asyncAction(async () => {
           const nextEntry: Entry = { ...entry, signifier: toggleDone(entry.signifier) };
           await replaceLineInFile(plugin, ctx.sourcePath, lineIndex, formatEntryLine(nextEntry));
-        });
+        }));
       }
 
       if (entry.time !== "--:--") {
@@ -101,10 +102,10 @@ export function registerFolioReadingView(plugin: FolioPlugin): void {
           text: entry.paperSynced ? "paper:ok" : "paper:no",
           attr: { title: "Toggle Carry to Paper status" },
         });
-        paperBtn.addEventListener("click", async () => {
+        paperBtn.addEventListener("click", asyncAction(async () => {
           const nextEntry: Entry = { ...entry, paperSynced: !entry.paperSynced };
           await replaceLineInFile(plugin, ctx.sourcePath, lineIndex, formatEntryLine(nextEntry));
-        });
+        }));
       }
     }
   });
@@ -135,7 +136,7 @@ function renderInlineText(
       });
       link.addEventListener("click", (evt) => {
         evt.preventDefault();
-        void plugin.app.workspace.openLinkText(target, sourcePath, false);
+        runAction(() => plugin.app.workspace.openLinkText(target, sourcePath, false));
       });
     } else if (token.startsWith("#")) {
       container.createSpan({ cls: "folio-inline-tag", text: token });

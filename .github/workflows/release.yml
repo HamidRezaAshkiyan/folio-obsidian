@@ -7,24 +7,42 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
       - run: npm ci
+      - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Verify release tag and assets
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          node -e 'const fs = require("node:fs"); const manifest = require("./manifest.json"); if (manifest.version !== process.env.TAG_NAME || require("./package.json").version !== manifest.version || require("./versions.json")[manifest.version] !== manifest.minAppVersion) throw new Error("Tag, package, manifest and versions.json must agree"); for (const file of ["main.js", "manifest.json", "styles.css"]) { if (fs.statSync(file).size === 0) throw new Error("Empty asset: " + file); }'
+      - name: Attest the exact release assets
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
+          fail_on_unmatched_files: true
           files: |
             main.js
             manifest.json
