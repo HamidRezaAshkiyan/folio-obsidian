@@ -7,7 +7,9 @@ import {
   parseRapidInputFull,
   toggleDone,
 } from "./model";
-import { DEFAULT_SETTINGS, FolioSettingTab, FolioSettings } from "./settings";
+import { DEFAULT_SETTINGS, FolioSettingTab, normalizeFolioSettings } from "./settings";
+import type { FolioSettings } from "./settings";
+import { asyncAction, runAction } from "./async-actions";
 import { FolioVaultService } from "./vault";
 import { FOLIO_VIEW_TYPE, FolioJournalView } from "./view";
 import { QuickRapidLogModal } from "./modals";
@@ -25,24 +27,24 @@ export default class FolioPlugin extends Plugin {
     this.registerView(FOLIO_VIEW_TYPE, (leaf) => new FolioJournalView(leaf, this));
 
     this.addRibbonIcon("book-open", "Open Folio Bullet Journal", () => {
-      void this.activateView();
+      runAction(() => this.activateView());
     });
 
     this.addCommand({
       id: "open-journal",
       name: "Open bullet journal view",
       callback: () => {
-        void this.activateView();
+        runAction(() => this.activateView());
       },
     });
 
     this.addCommand({
       id: "open-today",
       name: "Open today's daily log",
-      callback: async () => {
+      callback: asyncAction(async () => {
         const view = await this.activateView();
         await view.openDaily(this.vaultService.todayDateStr());
-      },
+      }),
     });
 
     this.addCommand({
@@ -50,7 +52,7 @@ export default class FolioPlugin extends Plugin {
       name: "Quick rapid log to today's daily log",
       callback: () => {
         const today = this.vaultService.todayDateStr();
-        new QuickRapidLogModal(this.app, `Daily Notes/${today}`, async (raw, defaultSig) => {
+        new QuickRapidLogModal(this.app, `Daily Notes/${today}`, asyncAction(async (raw, defaultSig) => {
           const { modifier, signifier, text } = parseRapidInputFull(raw, defaultSig);
           if (!text) return;
           const doc = await this.vaultService.openOrCreateDaily(today);
@@ -65,7 +67,7 @@ export default class FolioPlugin extends Plugin {
           await this.vaultService.saveDocument(doc);
           new Notice("Logged entry to today's daily log");
           this.refreshViews();
-        }).open();
+        })).open();
       },
     });
 
@@ -125,20 +127,25 @@ export default class FolioPlugin extends Plugin {
       await leaf.setViewState({ type: FOLIO_VIEW_TYPE, active: true });
     }
 
-    workspace.revealLeaf(leaf);
-    return leaf.view as FolioJournalView;
+    await workspace.revealLeaf(leaf);
+    if (!(leaf.view instanceof FolioJournalView)) {
+      throw new Error("Could not load the Folio journal view.");
+    }
+    return leaf.view;
   }
 
   refreshViews(): void {
     for (const leaf of this.app.workspace.getLeavesOfType(FOLIO_VIEW_TYPE)) {
-      if (leaf.view instanceof FolioJournalView) {
-        void leaf.view.refresh();
+      const view = leaf.view;
+      if (view instanceof FolioJournalView) {
+        runAction(() => view.refresh());
       }
     }
   }
 
   async loadSettings(): Promise<void> {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const stored: unknown = await this.loadData();
+    this.settings = normalizeFolioSettings(stored);
   }
 
   async saveSettings(): Promise<void> {

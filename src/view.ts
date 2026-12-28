@@ -1,3 +1,4 @@
+import { asyncAction, runAction } from "./async-actions";
 import { ItemView, Menu, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import {
   Entry,
@@ -72,7 +73,7 @@ export class FolioJournalView extends ItemView {
       if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
       this.refreshTimer = window.setTimeout(() => {
         this.refreshTimer = null;
-        void this.loadAndRender();
+        runAction(() => this.loadAndRender());
       }, 250);
     };
 
@@ -185,9 +186,9 @@ export class FolioJournalView extends ItemView {
 
       item.addEventListener("click", () => {
         if (space.isDaily) {
-          void this.openDaily(this.activeDate);
+          runAction(() => this.openDaily(this.activeDate));
         } else {
-          void this.openDocumentPath(space.path);
+          runAction(() => this.openDocumentPath(space.path));
         }
       });
     }
@@ -199,14 +200,14 @@ export class FolioJournalView extends ItemView {
     setIcon(plusIcon, "plus");
     addSpaceBtn.createSpan({ text: "New Space", cls: "folio-nav-label" });
     addSpaceBtn.addEventListener("click", () => {
-      new PromptModal(this.app, "Create New Space", "e.g. Studio & Work", "", async (name) => {
+      new PromptModal(this.app, "Create New Space", "e.g. Studio & Work", "", asyncAction(async (name) => {
         try {
           const doc = await this.plugin.vaultService.createSpace(name);
           await this.openDocumentPath(doc.path);
         } catch (err) {
           new Notice(String(err));
         }
-      }).open();
+      })).open();
     });
 
     navList.createDiv({ text: "COLLECTIONS", cls: "folio-section-label" });
@@ -223,7 +224,7 @@ export class FolioJournalView extends ItemView {
     setIcon(futureIcon, "calendar-clock");
     futureBtn.createSpan({ text: "Future Log", cls: "folio-nav-label" });
     futureBtn.addEventListener("click", () => {
-      void this.openDocumentPath(futurePath);
+      runAction(() => this.openDocumentPath(futurePath));
     });
 
     const paperBtn = navList.createEl("button", {
@@ -234,7 +235,7 @@ export class FolioJournalView extends ItemView {
     paperBtn.createSpan({ text: "Carry to Paper", cls: "folio-nav-label" });
     paperBtn.addEventListener("click", () => {
       this.viewMode = "carry-to-paper";
-      void this.loadAndRender();
+      runAction(() => this.loadAndRender());
     });
   }
 
@@ -256,14 +257,14 @@ export class FolioJournalView extends ItemView {
           "Physical Notebook Page",
           "Page number (e.g. 42)",
           doc.page !== null ? String(doc.page) : "",
-          async (val) => {
+          asyncAction(async (val) => {
             const parsed = Number.parseInt(val, 10);
             if (!Number.isNaN(parsed) && parsed > 0) {
               doc.page = parsed;
               await this.plugin.vaultService.saveDocument(doc);
               this.render();
             }
-          }
+          })
         ).open();
       });
     }
@@ -274,18 +275,18 @@ export class FolioJournalView extends ItemView {
       const prevBtn = controls.createEl("button", { cls: "folio-icon-btn", attr: { title: "Previous Day" } });
       setIcon(prevBtn, "chevron-left");
       prevBtn.addEventListener("click", () => {
-        void this.openDaily(this.plugin.vaultService.shiftDate(this.activeDate, -1));
+        runAction(() => this.openDaily(this.plugin.vaultService.shiftDate(this.activeDate, -1)));
       });
 
       const todayBtn = controls.createEl("button", { cls: "folio-btn", text: "Today" });
       todayBtn.addEventListener("click", () => {
-        void this.openDaily(this.plugin.vaultService.todayDateStr());
+        runAction(() => this.openDaily(this.plugin.vaultService.todayDateStr()));
       });
 
       const nextBtn = controls.createEl("button", { cls: "folio-icon-btn", attr: { title: "Next Day" } });
       setIcon(nextBtn, "chevron-right");
       nextBtn.addEventListener("click", () => {
-        void this.openDaily(this.plugin.vaultService.shiftDate(this.activeDate, 1));
+        runAction(() => this.openDaily(this.plugin.vaultService.shiftDate(this.activeDate, 1)));
       });
     }
 
@@ -294,25 +295,25 @@ export class FolioJournalView extends ItemView {
       text: this.plugin.settings.directionMode.toUpperCase(),
       attr: { title: "Cycle text direction: AUTO / LTR / RTL" },
     });
-    dirBtn.addEventListener("click", async () => {
+    dirBtn.addEventListener("click", asyncAction(async () => {
       const order = ["auto", "ltr", "rtl"] as const;
       const idx = order.indexOf(this.plugin.settings.directionMode);
       this.plugin.settings.directionMode = order[(idx + 1) % order.length];
       await this.plugin.saveSettings();
       this.render();
-    });
+    }));
 
     const openMdBtn = controls.createEl("button", {
       cls: "folio-icon-btn",
       attr: { title: "Open raw Markdown file" },
     });
     setIcon(openMdBtn, "file-text");
-    openMdBtn.addEventListener("click", async () => {
+    openMdBtn.addEventListener("click", asyncAction(async () => {
       const file = this.app.vault.getAbstractFileByPath(doc.path);
       if (file instanceof TFile) {
         await this.app.workspace.getLeaf("tab").openFile(file);
       }
-    });
+    }));
 
     // Rapid Log Input Bar
     this.renderRapidLogBar(main, doc);
@@ -335,14 +336,14 @@ export class FolioJournalView extends ItemView {
         cls: "folio-carry-all-btn",
         text: `Mark all ${pendingCount} carried to paper`,
       });
-      carryAllBtn.addEventListener("click", async () => {
+      carryAllBtn.addEventListener("click", asyncAction(async () => {
         for (const e of doc.entries) {
           e.paperSynced = true;
         }
         await this.plugin.vaultService.saveDocument(doc);
         new Notice(`Marked ${pendingCount} entries as [paper:ok]`);
         this.render();
-      });
+      }));
     }
 
     // Filtered Entries List
@@ -416,12 +417,12 @@ export class FolioJournalView extends ItemView {
     input.addEventListener("keydown", (evt) => {
       if (evt.key === "Enter") {
         evt.preventDefault();
-        void submitEntry();
+        runAction(() => submitEntry());
       }
     });
 
     const addBtn = bar.createEl("button", { cls: "folio-rapid-submit", text: "Log" });
-    addBtn.addEventListener("click", () => void submitEntry());
+    addBtn.addEventListener("click", () => runAction(() => submitEntry()));
   }
 
   private renderFilterBar(parent: HTMLElement, doc: FolioDocument): void {
@@ -501,13 +502,13 @@ export class FolioJournalView extends ItemView {
           : `${SIGNIFIER_LABEL[entry.signifier]} — right-click for menu`,
       },
     });
-    sigBtn.addEventListener("click", async () => {
+    sigBtn.addEventListener("click", asyncAction(async () => {
       if (isActionFamily(entry.signifier)) {
         entry.signifier = toggleDone(entry.signifier);
         await this.plugin.vaultService.saveDocument(doc);
         this.render();
       }
-    });
+    }));
     sigBtn.addEventListener("contextmenu", (evt) => {
       evt.preventDefault();
       this.openEntryContextMenu(evt, doc, entry);
@@ -540,13 +541,13 @@ export class FolioJournalView extends ItemView {
       editInput.addEventListener("keydown", (evt) => {
         if (evt.key === "Enter") {
           evt.preventDefault();
-          void commit();
+          runAction(() => commit());
         } else if (evt.key === "Escape") {
           this.editingEntryId = null;
           this.render();
         }
       });
-      editInput.addEventListener("blur", () => void commit());
+      editInput.addEventListener("blur", () => runAction(() => commit()));
     } else {
       const textEl = row.createDiv({
         cls: "folio-entry-text",
@@ -566,11 +567,11 @@ export class FolioJournalView extends ItemView {
         text: entry.paperSynced ? "paper:ok" : "paper:no",
         attr: { title: "Toggle Carry to Paper status" },
       });
-      paperBtn.addEventListener("click", async () => {
+      paperBtn.addEventListener("click", asyncAction(async () => {
         entry.paperSynced = !entry.paperSynced;
         await this.plugin.vaultService.saveDocument(doc);
         this.render();
-      });
+      }));
     }
 
     // Quick hover actions
@@ -581,22 +582,22 @@ export class FolioJournalView extends ItemView {
       text: "*",
       attr: { title: "Toggle Priority (*)" },
     });
-    prioBtn.addEventListener("click", async () => {
+    prioBtn.addEventListener("click", asyncAction(async () => {
       entry.modifier = togglePriority(entry.modifier);
       await this.plugin.vaultService.saveDocument(doc);
       this.render();
-    });
+    }));
 
     const inspBtn = actions.createEl("button", {
       cls: `folio-mini-btn ${entry.modifier === "inspiration" ? "is-active" : ""}`,
       text: "!",
       attr: { title: "Toggle Inspiration (!)" },
     });
-    inspBtn.addEventListener("click", async () => {
+    inspBtn.addEventListener("click", asyncAction(async () => {
       entry.modifier = toggleInspiration(entry.modifier);
       await this.plugin.vaultService.saveDocument(doc);
       this.render();
-    });
+    }));
 
     const migrateBtn = actions.createEl("button", {
       cls: "folio-mini-btn",
@@ -638,10 +639,10 @@ export class FolioJournalView extends ItemView {
         });
         link.addEventListener("click", (evt) => {
           evt.preventDefault();
-          void this.app.workspace.openLinkText(target, sourcePath, false);
+          runAction(() => this.app.workspace.openLinkText(target, sourcePath, false));
         });
       } else if (token.startsWith("#")) {
-        const tagBtn = container.createEl("span", {
+        const tagBtn = container.createSpan({
           cls: "folio-inline-tag",
           text: token,
         });
@@ -677,11 +678,11 @@ export class FolioJournalView extends ItemView {
         item
           .setTitle(`${SIGNIFIER_SYMBOL[sig]}  ${SIGNIFIER_LABEL[sig]}`)
           .setChecked(entry.signifier === sig)
-          .onClick(async () => {
+          .onClick(asyncAction(async () => {
             entry.signifier = sig;
             await this.plugin.vaultService.saveDocument(doc);
             this.render();
-          })
+          }))
       );
     }
 
@@ -704,21 +705,21 @@ export class FolioJournalView extends ItemView {
       item
         .setTitle(entry.paperSynced ? "Mark [paper:no]" : "Mark [paper:ok]")
         .setIcon("notebook-pen")
-        .onClick(async () => {
+        .onClick(asyncAction(async () => {
           entry.paperSynced = !entry.paperSynced;
           await this.plugin.vaultService.saveDocument(doc);
           this.render();
-        })
+        }))
     );
 
     menu.addSeparator();
 
     menu.addItem((item) =>
-      item.setTitle("Delete entry").setIcon("trash").onClick(async () => {
+      item.setTitle("Delete entry").setIcon("trash").onClick(asyncAction(async () => {
         doc.entries = doc.entries.filter((e) => e.id !== entry.id);
         await this.plugin.vaultService.saveDocument(doc);
         this.render();
-      })
+      }))
     );
 
     menu.showAtMouseEvent(evt);
@@ -754,7 +755,7 @@ export class FolioJournalView extends ItemView {
       });
     }
 
-    new MigrateEntryModal(this.app, targets, async (choice) => {
+    new MigrateEntryModal(this.app, targets, asyncAction(async (choice) => {
       try {
         await svc.migrateEntry(doc, entry.id, choice.targetPath, choice.scheduled);
         new Notice(`${choice.scheduled ? "Scheduled (<)" : "Migrated (>)"} to ${choice.label}`);
@@ -762,7 +763,7 @@ export class FolioJournalView extends ItemView {
       } catch (err) {
         new Notice(`Migration failed: ${String(err)}`);
       }
-    }).open();
+    })).open();
   }
 
   private renderCarryToPaperView(main: HTMLElement): void {
@@ -800,19 +801,19 @@ export class FolioJournalView extends ItemView {
         cls: "folio-paper-group-title",
         text: group.title,
       });
-      titleBtn.addEventListener("click", () => void this.openDocumentPath(docPath));
+      titleBtn.addEventListener("click", () => runAction(() => this.openDocumentPath(docPath)));
 
       const markDocBtn = groupHeader.createEl("button", {
         cls: "folio-carry-all-btn",
         text: `Mark ${group.items.length} ok`,
       });
-      markDocBtn.addEventListener("click", async () => {
+      markDocBtn.addEventListener("click", asyncAction(async () => {
         const doc = await this.plugin.vaultService.loadDocument(docPath);
         if (!doc) return;
         for (const e of doc.entries) e.paperSynced = true;
         await this.plugin.vaultService.saveDocument(doc);
         await this.loadAndRender();
-      });
+      }));
 
       for (const item of group.items) {
         const dir = this.resolveDirection(item.entry.text);
@@ -831,7 +832,7 @@ export class FolioJournalView extends ItemView {
           cls: "folio-paper-pill is-no",
           text: "Mark paper:ok",
         });
-        okBtn.addEventListener("click", async () => {
+        okBtn.addEventListener("click", asyncAction(async () => {
           const doc = await this.plugin.vaultService.loadDocument(docPath);
           if (!doc) return;
           const target = doc.entries.find((e) => e.id === item.entry.id);
@@ -840,7 +841,7 @@ export class FolioJournalView extends ItemView {
             await this.plugin.vaultService.saveDocument(doc);
             await this.loadAndRender();
           }
-        });
+        }));
       }
     }
   }

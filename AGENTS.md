@@ -6,7 +6,7 @@ Obsidian community plugin (`folio-bujo`) implementing the **Folio** Bullet Journ
 ## Tech Stack & Requirements
 - **Language:** TypeScript (`^5.6.3`, targeting ES2020)
 - **Bundler:** esbuild (`^0.24.0`, CommonJS output to `main.js`)
-- **Platform:** Obsidian Plugin API (`obsidian ^1.7.2`, `minAppVersion: 1.5.0`, desktop & mobile)
+- **Platform:** Obsidian Plugin API (`obsidian ^1.13.0`, `minAppVersion: 1.13.0`, desktop & mobile)
 - **Editor Engine:** CodeMirror 6 (`@codemirror/state`, `@codemirror/view`) for Live Preview decorations
 - **Testing:** Node.js built-in test runner (`node:test`) with in-memory esbuild bundling
 
@@ -43,7 +43,8 @@ Obsidian community plugin (`folio-bujo`) implementing the **Folio** Bullet Journ
 npm install          # Install dev dependencies
 npm run dev          # Watch mode via esbuild (inline sourcemaps -> main.js)
 npm run build        # Typecheck (tsc -noEmit -skipLibCheck) + production minified main.js
-npm test             # Run unit tests (node --test tests/model.test.mjs)
+npm run lint         # Obsidian API and plugin lint checks
+npm test             # Run all unit tests
 ```
 To test locally in an Obsidian vault, copy or symlink `manifest.json`, `main.js`, and `styles.css` into `<vault>/.obsidian/plugins/folio-bujo/`.
 

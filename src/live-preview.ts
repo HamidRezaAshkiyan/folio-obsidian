@@ -36,7 +36,7 @@ class PaperBadgeWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
-    const btn = document.createElement("button");
+    const btn = view.dom.ownerDocument.adoptNode(createEl("button"));
     btn.type = "button";
     btn.className = `folio-paper-pill folio-cm-paper-widget ${this.paperSynced ? "is-ok" : "is-no"}`;
     btn.textContent = this.paperSynced ? "paper:ok" : "paper:no";
@@ -79,7 +79,7 @@ class SignifierWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
-    const span = document.createElement("span");
+    const span = view.dom.ownerDocument.adoptNode(createSpan());
     span.className = `folio-cm-sig-widget folio-sig-${this.sig} ${this.clickable ? "is-clickable" : ""}`;
     span.textContent = this.symbol;
     if (this.clickable) {
